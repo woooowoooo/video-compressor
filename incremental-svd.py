@@ -1,14 +1,16 @@
 import cv2 as cv
 import numpy as np
 
-# Hello world
-print("OpenCV:", cv.__version__)
-img = np.zeros((120, 400, 3), dtype=np.uint8)
-cv.putText(img, "OpenCV OK", (10, 80), cv.FONT_HERSHEY_SIMPLEX, 2, (255,255,255), 3)
-# If you installed a non-headless build, you can display a window:
-cv.imshow("hello", img); cv.waitKey(0)
-# Always safe (headless or not): save to file
-cv.imwrite("hello.png", img)
-
-# Preprocess file
-# input = cv.VideoCapture("input.mkv")
+# Read frames
+input = cv.VideoCapture("input.mkv")
+frames = np.zeros((100, 192 * 144))
+for i in range(100):
+	_, frame = input.read()
+	frame_col = frame[:, :, 1].reshape(-1)
+	frames[i] = frame_col
+frame_test = frame_col.reshape(144, 192, 1)
+frame_test = np.repeat(frame_test, 3, axis=2)
+cv.putText(frame_test, "Amogus", (10, 100), cv.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255))
+cv.imwrite("frame-test.png", frame_test)
+# cv.imshow("amogus", frame_test)
+# cv.waitKey(0)
