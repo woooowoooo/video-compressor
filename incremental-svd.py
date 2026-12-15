@@ -74,4 +74,15 @@ for block in blocks[1:]: # First block already done
 	V_A = np.bmat([[V_A, np.zeros((V_A.shape[0], BATCH_SIZE))], [np.zeros((BATCH_SIZE, V_A.shape[1])), np.eye(BATCH_SIZE)]]) @ V_K
 	print(f"U: {U_A.shape}, S: {S_A.shape}, V^T: {V_A.shape}, M: {M.shape}, P: {P.shape}, QP: {Q_P.shape}, RP: {R_P.shape}")
 
+# Keep only top n basis images
+frames_A = np.array(U_A[:, :RANK] @ np.diag(S_A[:RANK]) @ V_A[:RANK])
+print(frames - frames_A)
+output_A = frames_A.T.reshape(FRAMES, HEIGHT, WIDTH)
+output_A = np.clip(output_A, 0, 255).astype(np.uint8)
+
+# Write video
+writer_A = cv.VideoWriter("output-batched-svd.mkv", fourcc, 25, (WIDTH, HEIGHT), isColor=False)
+for frame in output_A:
+	writer_A.write(frame)
+
 # Incremental SVD Approach B
