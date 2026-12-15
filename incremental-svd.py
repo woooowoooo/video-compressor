@@ -45,7 +45,7 @@ output_fsvd = frames_fsvd.T.reshape(100, 120, 160)
 output_fsvd = np.clip(output_fsvd, 0, 255).astype(np.uint8)
 
 # Write video
-fourcc = cv.VideoWriter_fourcc(*"mp4v")
-writer = cv.VideoWriter("output-full-svd.mp4", fourcc, 25, (160, 120), isColor=False)
+fourcc = cv.VideoWriter_fourcc(*"FFV1")
+writer = cv.VideoWriter("output-full-svd.mkv", fourcc, 25, (160, 120), isColor=False)
 for frame in output_fsvd:
 	writer.write(frame)
