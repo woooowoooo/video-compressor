@@ -57,7 +57,7 @@ writer_full = cv.VideoWriter("output-full-svd.mkv", fourcc, 25, (WIDTH, HEIGHT),
 # Incremental SVD Approach A
 # Irl "frames" could be too large to handle so this would really be done in the input.read() loop
 BATCH_SIZE = 50 # 10 batches of 10 frames each
-blocks = frames.reshape(-1, HEIGHT * WIDTH, BATCH_SIZE)
+blocks = frames.T.reshape(-1, BATCH_SIZE, HEIGHT * WIDTH).transpose(0, 2, 1)
 U_A, S_A, VT_A = np.linalg.svd(blocks[0], full_matrices=False)
 for block in blocks[1:]: # First block already done
 	# Project new frames onto current basis
