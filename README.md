@@ -1,7 +1,9 @@
 # Video Compression
 We use incremental SVD to compress the first 100 frames (4 seconds at 25 fps) of Rick Astley's hit single "Never Gonna Give You Up".
 
-AI use statement: I have consulted Google search's built-in LLM for information on FFmpeg and OpenCV. Even then, all code is handwritten.
+AI use statement: I have consulted Google search's built-in LLM for information on FFmpeg, NumPY, OpenCV, and SVD. Even then, all code is handwritten.
+
+Author contributions statement: I did everything.
 
 ## Preprocessing
 We start by using `yt-dlp` to download the video from [YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ).
