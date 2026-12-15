@@ -8,11 +8,11 @@ plt.rcParams["savefig.dpi"] = 300
 
 # Read frames
 input = cv.VideoCapture("input.mkv")
-frames = np.zeros((100, 120 * 160))
+frames = np.zeros((120 * 160, 100))
 for i in range(100):
 	_, frame = input.read()
 	frame_col = frame[:, :, 1].reshape(-1) # ::1 to reduce BGR to lightness only, reshape brings it down to 1D
-	frames[i] = frame_col
+	frames[:, i] = frame_col
 print(f"Frames shape: {frames.shape}")
 
 # Compute whole SVD
