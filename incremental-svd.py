@@ -38,7 +38,7 @@ fig, ax = plt.subplots(1, 1, figsize=(10, 5))
 ax.semilogy(S_full, "ko", ms=3)
 ax.set_title("Singular values in SVD decomp of frames")
 ax.set_xlabel("Basis image")
-ax.set_ylabel("Singular values")
+ax.set_ylabel("Singular values (log)")
 ax.grid(which="both")
 # fig.savefig("full-svd.png")
 
