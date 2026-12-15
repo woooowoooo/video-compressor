@@ -44,7 +44,7 @@ ax.grid(which="both")
 
 # Keep only top n basis images
 RANK = 100
-frames_fsvd = U_full[:, :RANK] @ np.diag(S_full[:RANK]) @ V_full[:RANK]
+frames_fsvd = U_full[:, :RANK] @ np.diag(S_full[:RANK]) @ VT_full[:RANK]
 output_fsvd = frames_fsvd.T.reshape(FRAMES, HEIGHT, WIDTH)
 output_fsvd = np.clip(output_fsvd, 0, 255).astype(np.uint8)
 
@@ -66,23 +66,23 @@ for block in blocks[1:]: # First block already done
 	P = block - U_A @ M
 	Q_P, R_P = np.linalg.qr(P)
 	# Join new with old
-	K = np.bmat([
+	K = np.block([
 		[np.diag(S_A), M],
 		[np.zeros((BATCH_SIZE, S_A.shape[0])), R_P]
 	])
 	U_K, S_K, VT_K = np.linalg.svd(K)
 	# Update factors
-	U_A = np.bmat([U_A, Q_P]) @ U_K
+	U_A = np.block([U_A, Q_P]) @ U_K
 	S_A = S_K
-	VT_A = np.bmat([
-		[VT_A, np.zeros((VT_A.shape[0], BATCH_SIZE))],
-		[np.zeros((BATCH_SIZE, VT_A.shape[1])), np.eye(BATCH_SIZE)]
-	]) @ VT_K
+	VT_A = (np.block([
+		[VT_A.T, np.zeros((VT_A.T.shape[0], BATCH_SIZE))],
+		[np.zeros((BATCH_SIZE, VT_A.T.shape[1])), np.eye(BATCH_SIZE)]
+	]) @ VT_K.T).T
 	print(f"U: {U_A.shape}, S: {S_A.shape}, V^T: {VT_A.shape}, M: {M.shape}, P: {P.shape}, QP: {Q_P.shape}, RP: {R_P.shape}")
 
 # Keep only top n basis images
-frames_A = np.array(U_A[:, :RANK] @ np.diag(S_A[:RANK]) @ VT_A[:RANK])
-print(frames - frames_A)
+frames_A = U_A[:, :RANK] @ np.diag(S_A[:RANK]) @ VT_A[:RANK]
+print(np.allclose(frames, frames_A))
 output_A = frames_A.T.reshape(FRAMES, HEIGHT, WIDTH)
 output_A = np.clip(output_A, 0, 255).astype(np.uint8)
 
