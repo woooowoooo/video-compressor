@@ -27,9 +27,9 @@ for i in range(FRAMES):
 print(f"Frames shape: {frames.shape}")
 
 # Compute whole SVD
-U_full, S_full, V_full = np.linalg.svd(frames, full_matrices=False)
-print(f"U: {U_full.shape}, S: {S_full.shape}, V^T: {V_full.shape}")
-print(U_full[:, 0])
+U_full, S_full, VT_full = np.linalg.svd(frames, full_matrices=False)
+print(f"U: {U_full.shape}, S: {S_full.shape}, V^T: {VT_full.shape}")
+# print(U_full[:, 0])
 # for i in range(10):
 # 	display_frame(U_full[:, i], "RdBu_r")
 
@@ -58,7 +58,7 @@ writer_full = cv.VideoWriter("output-full-svd.mkv", fourcc, 25, (WIDTH, HEIGHT),
 # Irl "frames" could be too large to handle so this would really be done in the input.read() loop
 BATCH_SIZE = 50 # 10 batches of 10 frames each
 blocks = frames.reshape(-1, HEIGHT * WIDTH, BATCH_SIZE)
-U_A, S_A, V_A = np.linalg.svd(blocks[0], full_matrices=False)
+U_A, S_A, VT_A = np.linalg.svd(blocks[0], full_matrices=False)
 for block in blocks[1:]: # First block already done
 	# Project new frames onto current basis
 	M = U_A.T @ block
@@ -66,16 +66,22 @@ for block in blocks[1:]: # First block already done
 	P = block - U_A @ M
 	Q_P, R_P = np.linalg.qr(P)
 	# Join new with old
-	K = np.bmat([[np.diag(S_A), M], [np.zeros((BATCH_SIZE, S_A.shape[0])), R_P]])
-	U_K, S_K, V_K = np.linalg.svd(K)
+	K = np.bmat([
+		[np.diag(S_A), M],
+		[np.zeros((BATCH_SIZE, S_A.shape[0])), R_P]
+	])
+	U_K, S_K, VT_K = np.linalg.svd(K)
 	# Update factors
 	U_A = np.bmat([U_A, Q_P]) @ U_K
 	S_A = S_K
-	V_A = np.bmat([[V_A, np.zeros((V_A.shape[0], BATCH_SIZE))], [np.zeros((BATCH_SIZE, V_A.shape[1])), np.eye(BATCH_SIZE)]]) @ V_K
-	print(f"U: {U_A.shape}, S: {S_A.shape}, V^T: {V_A.shape}, M: {M.shape}, P: {P.shape}, QP: {Q_P.shape}, RP: {R_P.shape}")
+	VT_A = np.bmat([
+		[VT_A, np.zeros((VT_A.shape[0], BATCH_SIZE))],
+		[np.zeros((BATCH_SIZE, VT_A.shape[1])), np.eye(BATCH_SIZE)]
+	]) @ VT_K
+	print(f"U: {U_A.shape}, S: {S_A.shape}, V^T: {VT_A.shape}, M: {M.shape}, P: {P.shape}, QP: {Q_P.shape}, RP: {R_P.shape}")
 
 # Keep only top n basis images
-frames_A = np.array(U_A[:, :RANK] @ np.diag(S_A[:RANK]) @ V_A[:RANK])
+frames_A = np.array(U_A[:, :RANK] @ np.diag(S_A[:RANK]) @ VT_A[:RANK])
 print(frames - frames_A)
 output_A = frames_A.T.reshape(FRAMES, HEIGHT, WIDTH)
 output_A = np.clip(output_A, 0, 255).astype(np.uint8)
