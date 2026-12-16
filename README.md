@@ -28,3 +28,7 @@ As the color content is redundant, we store only one channel, and we want to do 
 ```bash
 ffmpeg -i rickroll.mp4 -vf "select=gte(n\,1),setpts=N/FRAME_RATE/TB,crop=960:720:160:0,scale=-2:120,format=gray" -frames:v 100 -c:v ffv1 -pix_fmt gray input.mkv
 ```
+
+## Processing
+We then load the video into a NumPy array of dimensions (160 * 120, 100) where the rows are each pixel and the columns are each frame.
+Then, we take full and incremental SVDs of the frames matrix with different levels of truncation (1, 5, 10, and none), and we compare them.

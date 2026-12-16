@@ -40,23 +40,23 @@ ax.set_title("Singular values in SVD decomp of frames")
 ax.set_xlabel("Basis image")
 ax.set_ylabel("Singular values (log)")
 ax.grid(which="both")
-fig.savefig("full-svd.png")
+fig.savefig("output/full-svd.png")
 
 # Truncate
-RANK = FRAMES # FRAMES = no truncation
+RANK = FRAMES # FRAMES = 100 = no truncation
 frames_fsvd = U_full[:, :RANK] @ np.diag(S_full[:RANK]) @ VT_full[:RANK] # Truncate to RANK-th basis image
 
 # Write to video
 output_fsvd = frames_fsvd.T.reshape(FRAMES, HEIGHT, WIDTH)
 output_fsvd = np.clip(output_fsvd, 0, 255).astype(np.uint8)
 fourcc = cv.VideoWriter_fourcc(*"FFV1")
-writer_full = cv.VideoWriter("output-full-svd.mkv", fourcc, 25, (WIDTH, HEIGHT), isColor=False)
+writer_full = cv.VideoWriter(f"output/rickroll-{RANK}-full-svd.mkv", fourcc, 25, (WIDTH, HEIGHT), isColor=False)
 for frame in output_fsvd:
 	writer_full.write(frame)
 
 # Incremental SVD
 # Irl "frames" could be too large to handle so this would really be done in the input.read() loop
-BATCH_SIZE = 1
+BATCH_SIZE = 10
 blocks = frames.T.reshape(-1, BATCH_SIZE, HEIGHT * WIDTH).transpose(0, 2, 1)
 U_A, S_A, VT_A = np.linalg.svd(blocks[0], full_matrices=False)
 
@@ -95,6 +95,6 @@ print(np.allclose(frames, frames_A)) # TRUE if not truncated, FALSE if truncated
 # Write video
 output_A = frames_A.T.reshape(FRAMES, HEIGHT, WIDTH)
 output_A = np.clip(output_A, 0, 255).astype(np.uint8)
-writer_A = cv.VideoWriter("output-batched-svd.mkv", fourcc, 25, (WIDTH, HEIGHT), isColor=False)
+writer_A = cv.VideoWriter(f"output/rickroll-{RANK}-batched-svd.mkv", fourcc, 25, (WIDTH, HEIGHT), isColor=False)
 for frame in output_A:
 	writer_A.write(frame)
