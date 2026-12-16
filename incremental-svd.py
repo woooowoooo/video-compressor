@@ -11,11 +11,11 @@ HEIGHT = 120
 FRAMES = 100
 
 # Display frame
-def display_frame(frame_col, colormap):
+def display_frame(frame_col, colormap, path):
 	reshaped = frame_col.reshape(HEIGHT, WIDTH)
-	# plt.imsave("frame-test.png", reshaped, cmap=colormap)
-	plt.imshow(reshaped, cmap=colormap)
-	plt.show(block=True)
+	plt.imsave(path, reshaped, cmap=colormap)
+	# plt.imshow(reshaped, cmap=colormap)
+	# plt.show(block=True)
 
 # Read frames
 input = cv.VideoCapture("input.mkv")
@@ -30,8 +30,8 @@ print(f"Frames shape: {frames.shape}")
 U_full, S_full, VT_full = np.linalg.svd(frames, full_matrices=False)
 print(f"U: {U_full.shape}, S: {S_full.shape}, V^T: {VT_full.shape}")
 # print(U_full[:, 0])
-# for i in range(10):
-# 	display_frame(U_full[:, i], "RdBu_r")
+for i in range(5):
+	display_frame(U_full[:, i], "RdBu_r", f"output/basis-{i}.png")
 
 # Plot SVD values
 fig, ax = plt.subplots(1, 1, figsize=(10, 5))
