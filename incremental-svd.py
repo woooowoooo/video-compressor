@@ -34,7 +34,7 @@ for i in range(5):
 	display_frame(U_full[:, i], "RdBu_r", f"output/basis-{i}.png")
 
 # Plot SVD values
-fig, ax = plt.subplots(1, 1, figsize=(5, 4))
+fig, ax = plt.subplots(1, 1, figsize=(6, 3.5), layout="constrained")
 ax.semilogy(S_full, "ko", ms=2)
 ax.set_title("Singular values in SVD decomp of frames")
 ax.set_xlabel("Basis image")

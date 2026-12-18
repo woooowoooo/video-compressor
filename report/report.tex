@@ -1,16 +1,18 @@
 \documentclass[12pt]{article}
 \usepackage{mathtools}
+\usepackage[justification=centering]{caption}
+\usepackage{enumitem}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{minted}
 \usepackage{parskip}
 
 % minted
-\setminted{autogobble, breaklines, obeytabs, tabsize=4}
+\setminted{autogobble, breaklines, breakanywhere, obeytabs, tabsize=4}
 
-\title{SVD on the Rickroll}
+\title{Incremental SVD on the Rickroll}
 \author{Ryan Zhang}
-\date{November 20, 2026} % Completed on 2026-12-18
+\date{November 20, 2026} % Completed on 2026-12-19
 
 \begin{document}
 	\maketitle
@@ -33,12 +35,109 @@
 
 	\section{Method}
 	\subsection{Preprocessing}
+	More technical details in \texttt{README.md}. % Hyperlink not working for some reason, so removed
+	We start by using \texttt{yt-dlp} to download the video from \href{https://www.youtube.com/watch?v=dQw4w9WgXcQ}{YouTube}.
+	\begin{minted}{bash}
+	yt-dlp -f 609 https://www.youtube.com/watch?v=dQw4w9WgXcQ -o rickroll.mp4
+	\end{minted}
+
+	We then crop out the pillarboxes, scale the video down, convert it to grayscale, and extract the first 100 frames.
+	\begin{minted}{bash}
+	ffmpeg -i rickroll.mp4 -vf "select=gte(n\,1),setpts=N/FRAME_RATE/TB,crop=960:720:160:0,scale=-2:120,format=gray" -frames:v 100 -c:v ffv1 -pix_fmt gray input.mkv
+	\end{minted}
+
+	We then load the video into a NumPy array \texttt{frames} of dimensions $(160 \times 120, 100)$ where the rows are each pixel and the columns are each frame.
+
+	\subsection{Full SVD}
+	We can treat \texttt{frames} as a $19200 \times 100$ matrix $F$.
+	We then take its SVD, $F = U\Sigma V^\top$, where $U$ ($19200 \times 100$) and $V$ ($100 \times 100$) are orthogonal matrices and $\Sigma$ ($100 \times 100$) is a diagonal matrix of the singular values of $F$.
+
+	We can interpret $V$ as encoding 100 basis images (our components), one per column, in terms of the 100 frames, which are the rows.
+	Thus, $V_{ij}$ would be how much of frame $i$ is in basis image $j$.
+
+	$\Sigma$ is how strong the basis images are (their corresponding singular value of $F$).
+	The SVD decomposition is done in decreasing order, such that the first column of $U$, $\Sigma$, and $V$ correspond to the most important basis image.
+
+	$U$ stores the actual pixels of the basis images, it takes in a combination of basis images and returns the pixel results.
+	We will see the basis images of $U$ in the results section.
+
+	Without truncation, these recreate $F$ perfectly, by definition.
+	However, as they are ordered from most to least important, we can cut off most of them and end up with a workable approximation of the original video.
+	When truncated to $n$ ranks, $U$ is size $19200 \times n$, $\Sigma$ is $n \times n$, and $V$ is size $100 \times n$.
+
+	\section{Incremental SVD}
+	As $F$ can get large (4K resolution at 60 fps is 30 billion pixels per minute), it can be hard to store fully.
+	Our implementation of incremental SVD mitigates this by not storing it fully, but rather in 10-frame blocks.
+	Changing the block size did not seem to have much change in effect.
+	We got our implementation from \cite{kuehl}, and it is as follows:
+
+	\begin{enumerate}
+		\item Start with a $19200 \times 10$ frame block $B$.
+		\item Project the block onto the current basis $U$: $M = U^\top B$
+		\item Subtract the projected part to get the orthogonal part (as in the Gram-Schmidt procedure): $P = B - UM$.
+		\item Compute its QR decomposition $P = Q_P R_P$.
+		\item Append $R_P$ and $M$ to $\Sigma$ to get $K = \begin{bmatrix} \Sigma & M \\ 0 & R_P \end{bmatrix}$.
+		\item Compute $K$'s SVD decomposition $K = U' \Sigma' V'^\top$.
+		\item Update $U \gets \begin{bmatrix} U & Q_P \end{bmatrix} U', \quad \Sigma \gets \Sigma', \quad V \gets \begin{bmatrix} V & 0 \\ 0 & I \end{bmatrix} V'$.
+		\item Truncate $U, \Sigma, V$ similarly to in full SVD.
+	\end{enumerate}
 
 	\section{Results}
-	\includegraphics[width=5in]{"../output/full-svd.png"}
+	\subsection{What rank is good enough?}
+	\begin{figure}[ht]
+		\centering
+		\includegraphics[width=5in]{"../output/full-svd.png"}
+		\caption{Singular values in SVD decomposition of frames}
+		\label{svd}
+	\end{figure}
 
-	\section{References}
-	\nocite{*}
+	Figure \ref{svd} shows the singular values of all 100 basis images in the full SVD.
+	It follows nearly a straight line in log-log, but we chose a semi-log plot to emphasize how important the first 10 basis images are compared to the rest while keeping the first image still in the graph.
+	The graph in general is relatively smooth without any big bends one may decide to cut at, maybe around $n = 10$?
+	Qualitatively, when viewing the videos at $n = 10$ we could recognize the beginning of the rickroll, although it was choppy.
+	At $n = 5$, there were not enough basis images to encode movemnt, as shots seemed to take priority, so it felt more like a slideshow.
+	Therefore, we would cut it around $n = 10$ if we just wanted to get the bare minimum rickroll across.
+
+	\begin{figure}
+		\centering
+		\includegraphics[width=1in]{"../output/basis-0.png"}
+		\includegraphics[width=1in]{"../output/basis-1.png"}
+		\includegraphics[width=1in]{"../output/basis-2.png"}
+		\includegraphics[width=1in]{"../output/basis-3.png"}
+		\includegraphics[width=1in]{"../output/basis-4.png"}
+		\caption{The first five basis images}
+		\label{basis}
+	\end{figure}
+
+	Figure \ref{basis} shows the top five basis images of the first 100 frames of the rickroll, where red means darker and blue means lighter.
+	These were the only one used in the $n = 5$ case, as in every frame of the resulting video was a combination of these.
+	I would interpret the images as follows:
+	\begin{enumerate}[label=Image \arabic*:, left=\parindent+1em]
+		\item Encodes the background used in shot 2 and the shot at the end, as well as centered Astley
+		\item Encodes the background of shot 1
+		\item Encodes the mic stand and shoe shot
+		\item Encodes right-leaning Astley
+		\item Encodes brief close-up of jacket in center
+	\end{enumerate}
+
+	\subsection{Comparison of SVD methods}
+	\begin{figure}
+		\centering
+		\includegraphics[width=2in]{"../output/frame-5-full.png"}
+		\includegraphics[width=2in]{"../output/frame-5-batched.png"}
+		\caption{The first frame of the output from the full (left) \\ and incremental (right) SVD truncated to $n = 5$}
+		\label{output}
+	\end{figure}
+
+	Without truncation, we find that the outputs are mathematically identical, checked using \texttt{np.allclose}.
+	With truncation, we found that the two tended to be slightly different, but not in a comprehensible manner.
+	For example, in Figure \ref{output}, one can see the incremental SVD looks sharper on the first frame.
+	However, this does not last throughout the video and across $n$ values.
+
+	On every run, we generated two videos, one using full SVD and one batched SVD, truncating at 1, 5, 10, and 100 (no truncation) ranks for both.
+	One can judge with their own eyes by looking in the \href{https://github.com/woooowoooo/video-compressor/output/}{output folder} in \href{https://github.com/woooowoooo/video-compressor/}{this repository}.
+	The videos are best viewed using VLC with nearest-neighbor scaling.
+
 	\bibliographystyle{plain}
 	\bibliography{refs}
 \end{document}
