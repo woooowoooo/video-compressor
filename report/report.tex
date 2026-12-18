@@ -16,10 +16,23 @@
 	\maketitle
 
 	\section{Introduction}
+	Rick Astley's hit single "Never Gonna Give You Up" is an icon of internet culture, being viewed (mostly unwillingly) nearly two billion times.
+	Why is it so compelling?
+	We try to find the essential elements of the start of the rickroll by finding the minimum amount of images one can combine to produce a recognizable version of it.
+
+	We can use a technique from linear algebra known as singular value decomposition (SVD) to separate the video into distinct components,
+	just like how our eyes perceive a color as a combination of how red, green, and blue it is.
+	We then chop off the least important components and try to recreate the rickroll from the remaining $n$ ones and see how recognizable it is at a few different levels of $n$ (1, 5, 10, 100).
+
+	As videos are too huge to handle, we also compare the traditional full SVD with a batched SVD process that only stores part of the video at any time.
+	To further save space and runtime and also simulate a doomscroller with addled attention span, we grayscale and shrink the video to $160 \times 120$ pixels and only take the first four seconds (100 frames at 25 fps) of the video in our analysis, such that it can be replicated on a potato.
 
 	\section{AI Disclosure}
+	AI use statement: I have consulted Google search's built-in LLM for information on FFmpeg, NumPy, OpenCV, and SVD.
+	All code is handwritten.
 
-	\section{Formulas}
+	\section{Method}
+	\subsection{Preprocessing}
 
 	\section{Results}
 	\includegraphics[width=5in]{"../output/full-svd.png"}
